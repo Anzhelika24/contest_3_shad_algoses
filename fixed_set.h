@@ -60,11 +60,12 @@ private:
     }
 
     template <class PutNumber>
-    static bool DistributeNumbers(const std::vector<int>& numbers, int begin,
-                                  int end, const Hash& hash, int length,
+    static bool DistributeNumbers(std::vector<int>::const_iterator begin,
+                                  std::vector<int>::const_iterator end,
+                                  const Hash& hash, int length,
                                   const PutNumber& put_number) {
-        for (int pos = begin; pos < end; ++pos) {
-            int value = numbers[pos];
+        for (auto pos = begin; pos != end; ++pos) {
+            int value = *pos;
             int group = hash(value) % length;
             if (!put_number(group, value)) {
                 return false;
@@ -73,14 +74,13 @@ private:
         return true;
     }
 
-    // The sum may be incomplete if it has already exceeded the limit.
     static int64_t CalculateSumOfSquares(const std::vector<int>& numbers,
                                          const Hash& hash,
                                          std::vector<int>* counts) {
         const int kCount = static_cast<int>(numbers.size());
         std::fill(counts->begin(), counts->end(), 0);
         int64_t space = 0;
-        DistributeNumbers(numbers, 0, kCount, hash, kCount,
+        DistributeNumbers(numbers.begin(), numbers.end(), hash, kCount,
                           [&](int group, int) {
                               int& bucket_size = (*counts)[group];
                               space += (2LL * bucket_size) + 1;
@@ -129,7 +129,8 @@ inline void FixedSet::Bucket::Initialize(
     hash_ = ChooseHash(
         [&](const Hash& hash) {
             std::fill(slots_.begin(), slots_.end(), Slot{});
-            return DistributeNumbers(numbers, begin, end, hash, kLength,
+            return DistributeNumbers(numbers.begin() + begin,
+                                     numbers.begin() + end, hash, kLength,
                                      [&](int group, int value) {
                                          Slot& slot = slots_[group];
                                          if (slot.used) {
@@ -175,7 +176,7 @@ inline void FixedSet::Initialize(const std::vector<int>& numbers) {
     }
     std::vector<int> next = begin;
     std::vector<int> grouped(kCount);
-    DistributeNumbers(numbers, 0, kCount, outer_hash_, kCount,
+    DistributeNumbers(numbers.begin(), numbers.end(), outer_hash_, kCount,
                       [&](int group, int value) {
                           grouped[next[group]++] = value;
                           return true;
